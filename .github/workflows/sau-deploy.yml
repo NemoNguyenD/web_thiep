@@ -1,0 +1,27 @@
+# Kiểm tra sau deploy (P6): Cloudflare Pages tự build khi push; job này chờ bản mới lên (version.json = commit) rồi kiểm tra.
+# Cần biến repo (Settings > Secrets and variables > Actions > Variables): PROD_URL, TEST_URL
+name: Kiem tra sau deploy
+on:
+  push:
+    branches: [main, Test]
+  schedule:
+    - cron: '23 0 * * *'   # 07:23 giờ Việt Nam, kiểm tra bản chính hằng ngày
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chọn URL theo nhánh
+        run: |
+          if [ "${GITHUB_REF_NAME}" = "Test" ]; then echo "URL=${{ vars.TEST_URL }}" >> "$GITHUB_ENV"; else echo "URL=${{ vars.PROD_URL }}" >> "$GITHUB_ENV"; fi
+      - name: Kiểm tra
+        run: |
+          if [ -z "$URL" ]; then echo "::warning::Chưa đặt biến PROD_URL / TEST_URL — bỏ qua"; exit 0; fi
+          if [ "${{ github.event_name }}" = "push" ]; then node scripts/health-check.mjs "$URL" --expect-sha "${{ github.sha }}" --wait 900; else node scripts/health-check.mjs "$URL"; fi

@@ -1,0 +1,7 @@
+node_modules/
+test-results/
+playwright-report/
+public/version.json
+.dev.vars
+backend/.clasp.json
+backend/day-len.config.json

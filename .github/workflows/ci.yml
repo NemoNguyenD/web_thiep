@@ -1,0 +1,51 @@
+# CI: chạy mỗi lần push / PR vào main hoặc Test. Đặt "Branch protection" cho main: bắt buộc check "CI / kiem-thu" xanh mới merge được.
+name: CI
+on:
+  push:
+    branches: [main, Test]
+  pull_request:
+    branches: [main, Test]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  nguon-pr:
+    # PR vào main chỉ được mở từ nhánh Test (đã thử trên bản Test trước)
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [ "${{ github.head_ref }}" != "Test" ]; then echo "PR vào main phải đi từ nhánh Test (đang là: ${{ github.head_ref }})"; exit 1; fi
+  kiem-thu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Kiểm tra cú pháp
+        run: npm run check
+      - name: Kiểm thử backend (Code.gs trên giả lập)
+        run: npm run test:unit
+      - name: Cài trình duyệt cho Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Kiểm thử đầu-cuối (máy tính + điện thoại)
+        run: npm run test:e2e
+      - name: Kiểm tra kiểu "sau deploy" trên máy chủ thử
+        run: |
+          PORT=8791 node tests/dev-server.mjs & sleep 2
+          node scripts/health-check.mjs http://127.0.0.1:8791
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
