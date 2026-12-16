@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thiệp Cưới · Thiệp mời cưới online</title>
+<meta name="description" content="Thiệp mời cưới online: chọn mẫu, điền thông tin vào Google Sheet, gửi link riêng cho từng khách, nhận xác nhận tham dự và lời chúc.">
+<meta property="og:title" content="Thiệp Cưới · Thiệp mời cưới online">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="/" style="text-decoration:none;color:inherit"><i>T</i> Thiệp Cưới</a>
+  <nav><a class="navlink active" href="/">Kho mẫu</a><a class="navlink" data-contact href="#" target="_blank" rel="noopener">Đặt thiệp</a></nav>
+</div></header>
+
+<main id="gallery">
+  <div class="wrap">
+    <section class="hero">
+      <div class="lead">
+        <div class="fs">Ngày chung đôi</div>
+        <h1>Thiệp mời cưới online <em>của riêng hai bạn</em></h1>
+        <p>Chọn mẫu, nhận một Google Sheet riêng để điền thông tin và ảnh, rồi gửi link riêng cho từng khách. Khách xác nhận tham dự, gửi lời chúc, thêm ngày cưới vào lịch và mở chỉ đường ngay trên thiệp.</p>
+        <div class="cta">
+          <a class="btn solid" data-contact="label" href="#" target="_blank" rel="noopener">Đặt thiệp</a>
+          <button class="btn" onclick="document.getElementById('kho').scrollIntoView()">Xem <span id="count">0</span> mẫu</button>
+        </div>
+        <ol class="steps"><li>Chọn mẫu và nhắn đặt thiệp</li><li>Điền thông tin, ảnh vào Google Sheet được chia sẻ</li><li>Nhận link, gửi riêng cho từng khách</li></ol>
+      </div>
+      <div class="feat" id="feat"></div>
+    </section>
+
+    <div id="kho" style="scroll-margin-top:84px">
+      <div class="sec-head">
+        <div class="fs">Kho mẫu thiệp</div>
+        <h2>Chọn phong cách cho ngày của bạn</h2>
+        <p>Mỗi mẫu là một thiết kế riêng với chủ đề, bố cục và chuyển động khác nhau. Đổi mẫu bất cứ lúc nào, thông tin vẫn giữ nguyên.</p>
+      </div>
+      <div class="filters" id="filters"></div>
+      <div class="grid" id="cards"></div>
+    </div>
+  </div>
+</main>
+<footer class="sitefoot"><div class="wrap"><span>© Thiệp Cưới</span><a href="/rieng-tu/">Quyền riêng tư</a></div></footer>
+
+<script src="/js/data.js"></script>
+<script src="/js/site-config.js"></script>
+<script src="/js/home.js"></script>
+</body>
+</html>

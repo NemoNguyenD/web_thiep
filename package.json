@@ -1,0 +1,19 @@
+{
+  "name": "web-thiep",
+  "private": true,
+  "version": "5.0.0",
+  "type": "module",
+  "description": "Thiệp cưới online v5: Cloudflare Pages + Google Apps Script + Google Sheet (mỗi cặp đôi 1 Sheet)",
+  "scripts": {
+    "dev": "node tests/dev-server.mjs",
+    "check": "node scripts/check.mjs",
+    "test:unit": "node --test tests/backend.test.mjs",
+    "test:e2e": "playwright test",
+    "test": "npm run check && npm run test:unit && npm run test:e2e",
+    "health": "node scripts/health-check.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  },
+  "engines": { "node": ">=20" }
+}

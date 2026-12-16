@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Điện Ảnh · Thiệp cưới</title>
+<meta name="description" content="Thiệp mời cưới phong cách điện ảnh, tạp chí">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+/* ===== MẪU ĐIỆN ẢNH — máy chiếu, poster, cuộn phim, vé xem phim, đồng hồ lật, danh đề ===== */
+:root{--bk:#0d0c0b;--bk2:#1a1816;--paper:#ede6da;--paper2:#d9cfbf;--amber:#e0a84b;--red:#c2392b;--muted:#8d857a;
+  --disp:'Anton',Impact,sans-serif;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Be Vietnam Pro',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}html:not(.is-open) body{overflow:hidden}
+body{font-family:var(--sans);color:var(--paper);background:var(--bk);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,textarea,select{font:inherit}
+.grain{position:fixed;inset:-50%;z-index:60;pointer-events:none;opacity:.09;animation:grain .6s steps(4) infinite;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-5%,3%)}50%{transform:translate(4%,-4%)}75%{transform:translate(-3%,5%)}100%{transform:translate(0,0)}}
+.sec{position:relative;padding:120px 24px;overflow:hidden}
+.wrap{max-width:1140px;margin:0 auto;position:relative}
+.lbl{font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--amber);font-weight:500}
+.h2{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:clamp(44px,8vw,104px);line-height:.92;letter-spacing:.01em;margin:10px 0 40px}
+.h2 em{font-family:var(--serif);font-style:italic;text-transform:none;color:var(--amber);font-size:.62em;letter-spacing:0}
+.mask{display:block;overflow:hidden;padding-top:.2em;margin-top:-.2em}.mask>span{display:inline-block}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 26px;border:1px solid var(--paper);background:transparent;color:var(--paper);cursor:pointer;text-decoration:none;font-size:13px;letter-spacing:.18em;text-transform:uppercase;transition:.25s}
+.btn:hover{background:var(--paper);color:var(--bk)}
+.btn.amber{border-color:var(--amber);background:var(--amber);color:var(--bk)}.btn.amber:hover{background:transparent;color:var(--amber)}
+.light{background:var(--paper);color:var(--bk)}.light .btn{border-color:var(--bk);color:var(--bk)}.light .btn:hover{background:var(--bk);color:var(--paper)}
+
+/* ---------- MÁY CHIẾU ---------- */
+#gate{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:24px}
+.leader{position:relative;width:min(70vw,320px);aspect-ratio:1;border-radius:50%;border:3px solid #555;display:grid;place-items:center;background:#1c1b19;overflow:hidden}
+.leader:before,.leader:after{content:"";position:absolute;background:#555}
+.leader:before{left:0;right:0;top:50%;height:2px}.leader:after{top:0;bottom:0;left:50%;width:2px}
+.leader .sweep{position:absolute;inset:0;background:conic-gradient(#ffffff30 0deg,#ffffff00 0deg);border-radius:50%}
+.leader .ring{position:absolute;inset:14%;border-radius:50%;border:2px solid #777}
+.leader b{position:relative;font-family:var(--disp);font-size:min(36vw,170px);font-weight:400;color:#ddd;line-height:1;z-index:2}
+#gate .tag{font-size:12px;letter-spacing:.4em;text-transform:uppercase;color:var(--muted)}
+#gate .guest{font-family:var(--serif);font-style:italic;font-size:clamp(30px,6vw,46px);color:var(--paper);line-height:1.1}
+#gate .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+
+/* ---------- POSTER ---------- */
+#hero{min-height:100vh;padding:0;display:flex;align-items:flex-end}
+#hero .photo{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:saturate(.85) contrast(1.05)}
+#hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,#0d0c0b55 0%,#0d0c0b10 35%,#0d0c0bcc 75%,#0d0c0b 100%)}
+.bar{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:4}.bar.t{top:0}.bar.b{bottom:0}
+#hero .in{position:relative;z-index:3;width:100%;padding:0 5vw 15vh}
+#hero .pre{font-family:var(--serif);font-style:italic;font-size:clamp(20px,2.6vw,30px);color:var(--amber)}
+#hero h1{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:clamp(58px,13vw,200px);line-height:1;letter-spacing:-.005em;margin:10px 0 18px}
+#hero h1 .amp{font-family:var(--serif);font-style:italic;text-transform:none;color:var(--amber);font-size:.5em;margin:0 .1em}
+#hero .meta{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:baseline;font-size:13px;letter-spacing:.3em;text-transform:uppercase}
+#hero .meta b{font-family:var(--disp);font-weight:400;font-size:30px;letter-spacing:.04em;color:var(--amber)}
+.billing{margin-top:26px;font-family:var(--disp);font-weight:400;font-size:clamp(10px,1.1vw,13px);letter-spacing:.14em;text-transform:uppercase;color:#bdb4a6;line-height:1.5;max-width:900px;transform:scaleY(1.25);transform-origin:0 100%}
+.billing i{font-style:normal;font-size:.75em;color:#8d857a;margin:0 .3em}
+
+/* ---------- DIỄN VIÊN CHÍNH ---------- */
+.cast{display:grid;grid-template-columns:1fr 1fr;gap:3vw}
+.actor{position:relative}
+.actor .img{aspect-ratio:3/4;background-size:cover;background-position:center;filter:grayscale(.2)}
+.actor .no{position:absolute;top:-.36em;left:-.08em;font-family:var(--disp);font-size:clamp(90px,14vw,190px);line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--amber);z-index:2}
+.actor:nth-child(2){margin-top:14vh}
+.actor h3{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:clamp(30px,4vw,54px);line-height:1;margin-top:20px}
+.actor small{font-family:var(--serif);font-style:italic;font-size:22px;color:var(--amber)}
+.credits-pp{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:820px;margin:110px auto 0;text-align:center}
+.credits-pp .lbl{display:block;margin-bottom:14px}
+.credits-pp p{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:clamp(20px,2.4vw,28px);letter-spacing:.06em;line-height:1.3}
+.credits-pp small{display:block;color:var(--muted);margin-top:10px;font-size:13px}
+
+/* ---------- VÉ MỜI + LỊCH ---------- */
+.invite{display:grid;grid-template-columns:1.2fr .8fr;gap:50px;align-items:center}
+.ticket{position:relative;display:grid;grid-template-columns:1fr 150px;background:var(--bk);color:var(--paper);border-radius:10px;min-height:300px}
+.ticket .main{padding:36px 40px;border-right:2px dashed #ffffff40;position:relative}
+.ticket .main:before,.ticket .main:after{content:"";position:absolute;right:-14px;width:26px;height:26px;border-radius:50%;background:var(--paper)}
+.ticket .main:before{top:-13px}.ticket .main:after{bottom:-13px}
+.ticket .stub{padding:24px 18px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center}
+.ticket .stub b{font-family:var(--disp);font-weight:400;font-size:44px;color:var(--amber);line-height:1}
+.ticket .code{width:100%;height:56px;background:repeating-linear-gradient(90deg,var(--paper) 0 2px,transparent 2px 4px,var(--paper) 4px 7px,transparent 7px 9px,var(--paper) 9px 10px,transparent 10px 13px)}
+.ticket .g{font-family:var(--serif);font-style:italic;font-size:clamp(34px,4vw,50px);color:var(--amber);line-height:1.05;margin:8px 0 14px}
+.ticket p{color:#c9c0b2;max-width:440px}
+.ticket .when{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:24px;letter-spacing:.04em;margin-top:16px}
+.calbox .cal-h{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:30px;margin-bottom:10px}
+.calbox .cal-g b{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.1em}
+.calbox .cal-g span{font-family:var(--disp);font-size:20px;position:relative}
+.calbox .cal-g span.on{color:var(--red)}
+.calbox .cal-g span.on svg{position:absolute;left:50%;top:50%;width:54px;height:46px;transform:translate(-50%,-50%);overflow:visible}
+
+/* ---------- LỊCH CHIẾU ---------- */
+.shows{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px}
+.show{display:grid;grid-template-columns:96px 1fr;background:var(--bk2);border-radius:8px;overflow:hidden;border:1px solid #ffffff14}
+.show .d{background:var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 6px;text-align:center}
+.show .d b{font-family:var(--disp);font-weight:400;font-size:34px;line-height:1}
+.show .d small{font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+.show .c{padding:22px 24px}
+.show h3{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:28px;letter-spacing:.02em}
+.show .s{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--amber)}
+.show p{color:#bdb4a6;font-size:14px}
+.show a{display:inline-block;margin-top:10px;color:var(--amber);font-size:12px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid}
+.premiere{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:40px;border:1px solid #ffffff22;border-radius:8px;overflow:hidden}
+.premiere .info{padding:44px 40px;background:linear-gradient(135deg,#2a1d12,var(--bk2))}
+.premiere .info .t{font-family:var(--disp);font-weight:400;font-size:clamp(60px,8vw,110px);line-height:.9;color:var(--amber)}
+.premiere .info h3{font-family:var(--serif);font-style:italic;font-weight:500;font-size:34px;margin:10px 0 2px}
+.premiere .prog{margin-top:26px;border-top:1px solid #ffffff22}
+.premiere .prog div{display:flex;gap:20px;padding:12px 0;border-bottom:1px solid #ffffff22}
+.premiere .prog b{font-family:var(--disp);font-weight:400;font-size:20px;color:var(--amber);min-width:64px}
+.premiere .mapw{position:relative;min-height:380px;filter:grayscale(1) invert(.9) contrast(.9)}
+.premiere .mapw>div{position:absolute;inset:0}
+
+/* ---------- CUỘN PHIM ---------- */
+#story{padding:0;background:#000}
+#story .head{padding:120px 24px 40px}
+.reel{position:relative;overflow:hidden;padding:0 0 120px}
+.track{display:flex;gap:0;width:max-content;padding:0 5vw}
+.frame{width:min(78vw,520px);background:#111;padding:44px 16px;position:relative;flex:none}
+.frame:before,.frame:after{content:"";position:absolute;left:0;right:0;height:22px;background:repeating-linear-gradient(90deg,transparent 0 10px,#e9e2d4 10px 28px,transparent 28px 40px);background-size:40px 14px;background-repeat:repeat-x;background-position:0 4px;opacity:.85}
+.frame:before{top:8px}.frame:after{bottom:8px}
+.frame .scr{aspect-ratio:4/3;background:linear-gradient(135deg,#2a2622,#141210);padding:30px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden}
+.frame .scr .bgn{position:absolute;right:-10px;top:-30px;font-family:var(--disp);font-size:200px;color:#ffffff08;line-height:1}
+.frame .sc{font-size:11px;letter-spacing:.35em;text-transform:uppercase;color:var(--amber)}
+.frame h4{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:clamp(28px,3.4vw,42px);line-height:1;margin:8px 0}
+.frame p{font-family:var(--serif);font-style:italic;font-size:20px;color:#cfc6b8;line-height:1.35}
+
+/* ---------- ĐỒNG HỒ LẬT ---------- */
+#count{text-align:center}
+.flips{display:flex;justify-content:center;gap:clamp(10px,3vw,36px);flex-wrap:wrap}
+.unit small{display:block;margin-top:12px;font-size:11px;letter-spacing:.35em;text-transform:uppercase;color:var(--muted)}
+.digits{display:flex;gap:6px}
+.fd{position:relative;width:clamp(40px,8vw,84px);height:clamp(60px,12vw,124px);background:#1f1d1a;border-radius:8px;display:grid;place-items:center;font-family:var(--disp);font-size:clamp(40px,8vw,88px);color:var(--paper);perspective:400px;box-shadow:0 14px 24px -14px #000}
+.fd:after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#0d0c0b}
+.fd span{display:block;transform-origin:50% 50%}
+
+/* ---------- HẬU TRƯỜNG ---------- */
+.bts{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.bts .p{overflow:hidden;cursor:zoom-in;position:relative}
+.bts .p span{display:block;width:100%;height:100%;background-size:cover;background-position:center}
+.bts .p:nth-child(1){grid-column:1/8;aspect-ratio:16/10}.bts .p:nth-child(2){grid-column:8/13;aspect-ratio:4/5;margin-top:10vh}
+.bts .p:nth-child(3){grid-column:2/6;aspect-ratio:3/4}.bts .p:nth-child(4){grid-column:6/13;aspect-ratio:16/10;margin-top:6vh}
+.bts .p:nth-child(5){grid-column:1/7;aspect-ratio:4/3}.bts .p:nth-child(6){grid-column:7/12;aspect-ratio:1;margin-top:-6vh}
+.bts .p:nth-child(n+7){grid-column:span 4;aspect-ratio:1}
+.bts .p i{position:absolute;left:12px;bottom:10px;font-style:normal;font-size:11px;letter-spacing:.3em;color:#fff;mix-blend-mode:difference}
+
+/* ---------- PHÒNG VÉ (QR) ---------- */
+.box{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:30px;max-width:820px;margin:0 auto}
+.qt{background:var(--paper);color:var(--bk);border-radius:10px;display:grid;grid-template-columns:1fr;position:relative;overflow:hidden}
+.qt .top{padding:22px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px dashed #0d0c0b40}
+.qt .top b{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:24px}
+.qt .top small{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--red)}
+.qt .qr{padding:22px;display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center}
+.qt .qr img{width:120px;height:120px;object-fit:contain;background:#fff}
+.qt .qr p{font-size:14px}.qt .qr p b{display:block;font-family:var(--disp);font-weight:400;font-size:20px;letter-spacing:.03em}
+.qt .acts{display:flex;gap:8px;padding:0 22px 22px}.qt .acts .btn{padding:9px 14px;font-size:11px;border-color:var(--bk);color:var(--bk)}.qt .acts .btn:hover{background:var(--bk);color:var(--paper)}
+
+/* ---------- ĐẶT CHỖ + LỜI BÌNH ---------- */
+.book{display:grid;grid-template-columns:1fr 1fr;gap:50px}
+.book h3{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:34px;margin-bottom:16px}
+.book form{display:grid;gap:12px}
+.book input,.book textarea,.book select{width:100%;padding:14px 16px;border:0;border-bottom:1.5px solid #ffffff44;background:#ffffff08;color:var(--paper)}
+.book select option{color:#000}
+.book textarea{min-height:100px;resize:vertical}
+.book .row{display:grid;grid-template-columns:1fr 100px;gap:12px}
+.book .done{font-family:var(--serif);font-style:italic;font-size:30px;color:var(--amber);padding:30px 0}
+.reviews{margin-top:80px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.reviews .row-m{display:flex;gap:18px;width:max-content;animation:marq 40s linear infinite}
+.reviews:hover .row-m{animation-play-state:paused}
+@keyframes marq{to{transform:translateX(-50%)}}
+.rv{width:300px;flex:none;background:var(--bk2);border:1px solid #ffffff14;padding:20px;border-radius:6px}
+.rv .st{color:var(--amber);letter-spacing:.2em;font-size:13px}
+.rv p{font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.35;margin:8px 0 10px;color:var(--paper)}
+.rv b{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.w-empty{color:var(--muted);text-align:center;padding:10px}
+#wishes{display:none}
+
+/* ---------- DANH ĐỀ ---------- */
+#end{text-align:center;padding:0;background:#000}
+.roll{height:100vh;position:relative;overflow:hidden;mask-image:linear-gradient(180deg,transparent,#000 20%,#000 80%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 20%,#000 80%,transparent)}
+.roll .list{position:absolute;left:0;right:0;top:100%;display:grid;gap:34px;padding:0 24px}
+.roll .list div small{display:block;font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:var(--muted)}
+.roll .list div b{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:clamp(22px,3vw,32px);letter-spacing:.06em}
+.fin{padding:60px 24px 120px}
+.fin .het{font-family:var(--serif);font-style:italic;font-size:clamp(70px,14vw,170px);line-height:1;color:var(--paper)}
+.fin p{color:var(--muted);max-width:520px;margin:14px auto 30px}
+.fin .share{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+.music{position:fixed;right:18px;bottom:18px;z-index:55;width:54px;height:54px;border-radius:50%;border:1px solid var(--amber);background:#000;color:var(--amber);cursor:pointer;display:grid;place-items:center}
+.music svg{width:30px}.music.is-playing svg{animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+html:not(.is-open) .music{display:none}
+.no-gsap.is-open #gate{opacity:0;visibility:hidden;transition:.8s}.is-thumb #gate{display:none}
+.is-thumb .grain{display:none}
+
+@media (max-width:760px){
+  .sec{padding:90px 18px}
+  .cast,.credits-pp,.invite,.premiere,.book{grid-template-columns:1fr}
+  .actor:nth-child(2){margin-top:90px}.actor .no{font-size:80px}
+  .flips{gap:8px}.digits{gap:3px}.fd{width:34px;height:54px;font-size:38px;border-radius:5px}
+  .ticket{grid-template-columns:1fr}.ticket .main{border-right:0;border-bottom:2px dashed #ffffff40;padding:30px 24px}
+  .ticket .main:before,.ticket .main:after{display:none}.ticket .stub{flex-direction:row;gap:14px}.ticket .code{height:40px}
+  .track{flex-direction:column;width:auto;padding:0 18px}.frame{width:auto}
+  .bts{grid-template-columns:1fr 1fr}.bts .p:nth-child(n){grid-column:auto;aspect-ratio:3/4;margin-top:0}.bts .p:nth-child(1){grid-column:1/3;aspect-ratio:16/10}
+  .premiere .mapw{min-height:280px}
+}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<!-- MÁY CHIẾU -->
+<div id="gate">
+  <div class="tag">Suất chiếu đặc biệt dành cho</div>
+  <div class="guest" data-w="guest">Quý khách</div>
+  <div class="leader"><div class="sweep" id="sweep"></div><div class="ring"></div><b id="lnum">3</b></div>
+  <button class="btn amber" data-open>▶ Bấm để chiếu</button>
+  <div class="flash" id="flash"></div>
+</div>
+
+<!-- POSTER -->
+<section id="hero" class="sec">
+  <div class="photo" data-w-bg="coverPhoto"></div><div class="shade"></div>
+  <div class="bar t"></div><div class="bar b"></div>
+  <div class="in">
+    <div class="mask"><span class="pre">Một chuyện tình có thật · khởi chiếu</span></div>
+    <h1><span class="mask"><span data-w="groom"></span></span><span class="mask"><span><span class="amp">&amp;</span><span data-w="bride"></span></span></span></h1>
+    <div class="meta"><span><b data-w="dateText"></b></span><span data-w="time"></span><span>Âm lịch <span data-w="lunar"></span></span></div>
+    <div class="billing">Hai gia đình <i>trân trọng giới thiệu</i> một tác phẩm của <span data-w="groomFull"></span> <i>và</i> <span data-w="brideFull"></span> <i>·</i> đạo diễn duyên số <i>·</i> âm nhạc trái tim <i>·</i> quay phim những người bạn <i>·</i> tại <span data-w="venue"></span></div>
+  </div>
+</section>
+
+<!-- DIỄN VIÊN CHÍNH -->
+<section id="cast" class="sec">
+  <div class="wrap">
+    <div class="lbl">Diễn viên chính</div>
+    <h2 class="h2"><span class="mask"><span>Hai nhân vật</span></span><span class="mask"><span><em>một kịch bản</em></span></span></h2>
+    <div class="cast">
+      <div class="actor"><div class="no">01</div><div class="img" data-w-bg="groomPhoto"></div><h3 data-w="groomFull"></h3><small>vai Chú rể</small></div>
+      <div class="actor"><div class="no">02</div><div class="img" data-w-bg="bridePhoto"></div><h3 data-w="brideFull"></h3><small>vai Cô dâu</small></div>
+    </div>
+    <div class="credits-pp">
+      <div><span class="lbl">Nhà sản xuất · nhà trai</span><p data-w="groomParents.father"></p><p data-w="groomParents.mother"></p><small data-w="groomParents.address"></small></div>
+      <div><span class="lbl">Nhà sản xuất · nhà gái</span><p data-w="brideParents.father"></p><p data-w="brideParents.mother"></p><small data-w="brideParents.address"></small></div>
+    </div>
+  </div>
+</section>
+
+<!-- VÉ MỜI -->
+<section id="invite" class="sec light">
+  <div class="wrap invite">
+    <div class="ticket" data-io>
+      <div class="main"><div class="lbl">Vé mời · khán giả</div><div class="g" data-w="guest"></div>
+        <p>Trân trọng kính mời bạn tới dự buổi công chiếu đặc biệt — ngày chúng tôi về chung một nhà. Sự có mặt của bạn là phần đẹp nhất của bộ phim.</p>
+        <div class="when"><span data-w="time"></span> · <span data-w="dateText"></span></div></div>
+      <div class="stub"><small class="lbl">Ghế</small><b>VIP</b><div class="code"></div></div>
+    </div>
+    <div class="calbox" data-w-calendar data-io></div>
+  </div>
+</section>
+
+<!-- LỊCH CHIẾU -->
+<section id="shows" class="sec">
+  <div class="wrap">
+    <div class="lbl">Lịch chiếu</div>
+    <h2 class="h2"><span class="mask"><span>Các suất</span></span><span class="mask"><span><em>trong ngày</em></span></span></h2>
+    <div class="shows" data-w-each="ceremonies" data-w-if="ceremonies"><template>
+      <div class="show"><div class="d"><small>Suất</small><b data-f="time"></b><small data-f="dateText"></small></div>
+        <div class="c"><div class="s" data-f="side"></div><h3 data-f="title"></h3><p><span data-f="place"></span> — <span data-f="address"></span></p><p>Âm lịch <span data-f="lunar"></span></p><a data-f-href="map" target="_blank" rel="noopener">Chỉ đường →</a></div></div></template></div>
+    <div class="premiere">
+      <div class="info"><div class="lbl">Buổi công chiếu · tiệc cưới</div><div class="t" data-w="partyTime"></div><h3 data-w="venue"></h3><p style="color:#bdb4a6"><span data-w="address"></span> · <span data-w="weekday"></span> <span data-w="dateText"></span></p>
+        <div class="prog" data-w-each="schedule" data-w-if="schedule"><template><div><b data-f="time"></b><span data-f="text"></span></div></template></div>
+        <a class="btn amber" style="margin-top:26px" data-w-href="mapUrl" target="_blank" rel="noopener">Chỉ đường</a></div>
+      <div class="mapw"><div data-w-map></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CUỘN PHIM -->
+<section id="story" class="sec" data-w-if="story">
+  <div class="head wrap"><div class="lbl">Cốt truyện</div><h2 class="h2" style="margin-bottom:0"><span class="mask"><span>Những cảnh</span></span><span class="mask"><span><em>đáng nhớ</em></span></span></h2></div>
+  <div class="reel"><div class="track" data-w-each="story"><template>
+    <div class="frame"><div class="scr"><div class="bgn" data-f="n"></div><div class="sc">Cảnh <span data-f="n"></span> · <span data-f="year"></span></div><h4 data-f="title"></h4><p data-f="text"></p></div></div></template></div></div>
+</section>
+
+<!-- ĐỒNG HỒ LẬT -->
+<section id="count" class="sec light">
+  <div class="wrap">
+    <div class="lbl" style="color:var(--red)">Đếm ngược tới giờ chiếu</div>
+    <h2 class="h2"><span class="mask"><span>Sắp khởi chiếu</span></span></h2>
+    <div class="flips">
+      <div class="unit"><div class="digits" data-unit="d"><div class="fd"><span>0</span></div><div class="fd"><span>0</span></div></div><small>Ngày</small><i data-cd="d" data-cd-custom hidden></i></div>
+      <div class="unit"><div class="digits" data-unit="h"><div class="fd"><span>0</span></div><div class="fd"><span>0</span></div></div><small>Giờ</small></div>
+      <div class="unit"><div class="digits" data-unit="m"><div class="fd"><span>0</span></div><div class="fd"><span>0</span></div></div><small>Phút</small></div>
+      <div class="unit"><div class="digits" data-unit="s"><div class="fd"><span>0</span></div><div class="fd"><span>0</span></div></div><small>Giây</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- HẬU TRƯỜNG -->
+<section id="album" class="sec" data-w-if="photos">
+  <div class="wrap">
+    <div class="lbl">Hậu trường</div>
+    <h2 class="h2"><span class="mask"><span>Ảnh</span></span><span class="mask"><span><em>từ phim trường</em></span></span></h2>
+    <div class="bts" data-w-each="photos"><template><div class="p" data-fa="data-lb:big"><span data-f-bg="src"></span><i>TAKE <b data-f="n"></b></i></div></template></div>
+  </div>
+</section>
+
+<!-- PHÒNG VÉ -->
+<section id="gift" class="sec" style="background:var(--bk2)" data-w-if="gifts">
+  <div class="wrap">
+    <div class="lbl">Phòng vé · mừng cưới</div>
+    <h2 class="h2"><span class="mask"><span>Gửi quà</span></span><span class="mask"><span><em>từ xa</em></span></span></h2>
+    <div class="box" data-w-each="gifts"><template>
+      <div class="qt"><div class="top"><b data-f="side"></b><small>Admit one</small></div>
+        <div class="qr"><img data-f-src="qr" alt="Mã QR mừng cưới" loading="lazy"><p><b data-f="name"></b><span data-f="bankName"></span><br><span data-f="account"></span></p></div>
+        <div class="acts"><button class="btn" data-fa="data-copy:account">Chép số TK</button><button class="btn" data-fa="data-saveqr:qr">Lưu QR</button></div></div></template></div>
+  </div>
+</section>
+
+<!-- ĐẶT CHỖ + LỜI BÌNH -->
+<section id="rsvp" class="sec">
+  <div class="wrap">
+    <div class="lbl">Đặt chỗ</div>
+    <h2 class="h2"><span class="mask"><span>Giữ ghế</span></span><span class="mask"><span><em>&amp; để lại lời bình</em></span></span></h2>
+    <div class="book">
+      <div><h3>Xác nhận tham dự</h3>
+        <form data-rsvp><input name="name" placeholder="Họ và tên" required maxlength="60">
+          <div class="row"><select name="att"><option value="co">Tôi sẽ đến</option><option value="khong">Tiếc là không thể</option></select><input name="num" type="number" min="1" max="20" value="1" title="Số người"></div>
+          <textarea name="note" placeholder="Lời nhắn (tuỳ chọn)" maxlength="300"></textarea><button class="btn amber" type="submit">Giữ chỗ</button></form>
+        <div class="done w-hide" data-rsvp-done>Đã giữ ghế cho bạn — hẹn gặp ở buổi chiếu!</div></div>
+      <div><h3>Lời bình của khán giả</h3>
+        <form data-wish><input name="name" placeholder="Tên của bạn" required maxlength="60"><textarea name="msg" placeholder="Lời chúc dành cho cô dâu chú rể..." required maxlength="500"></textarea><button class="btn amber" type="submit">Gửi lời bình</button></form></div>
+    </div>
+  </div>
+  <div class="reviews"><div class="row-m" id="marq"></div></div>
+  <div id="wishes" data-wishes><template><div class="rv"><div class="st">★★★★★</div><p data-f="msg"></p><b data-f="name"></b></div></template></div>
+</section>
+
+<!-- DANH ĐỀ -->
+<section id="end" class="sec">
+  <div class="roll"><div class="list" id="roll">
+    <div><small>Chú rể</small><b data-w="groomFull"></b></div><div><small>Cô dâu</small><b data-w="brideFull"></b></div>
+    <div><small>Nhà sản xuất</small><b data-w="groomParents.father"></b><br><b data-w="groomParents.mother"></b></div>
+    <div><small>Nhà sản xuất</small><b data-w="brideParents.father"></b><br><b data-w="brideParents.mother"></b></div>
+    <div><small>Bối cảnh</small><b data-w="venue"></b></div>
+    <div><small>Khách mời đặc biệt</small><b data-w="guest"></b></div>
+    <div><small>Cảm ơn</small><b>Gia đình · bạn bè · và bạn</b></div>
+  </div></div>
+  <div class="fin"><div class="het">Hết.</div><p>Cảm ơn bạn đã xem đến cuối. Phần tiếp theo — chúng tôi rất mong được viết cùng bạn vào ngày <span data-w="dateText"></span>.</p>
+    <div class="share"><button class="btn" data-share="fb">Facebook</button><button class="btn" data-share="zalo">Zalo</button><button class="btn" data-share="copy">Sao chép liên kết</button></div></div>
+</section>
+
+<button class="music" data-music aria-label="Bật/tắt nhạc"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="3"/><circle cx="20" cy="9" r="4"/><circle cx="20" cy="31" r="4"/><circle cx="9" cy="20" r="4"/><circle cx="31" cy="20" r="4"/></svg></button>
+
+<script src="/js/demo.js"></script>
+<script src="/js/core.js"></script>
+<script>
+/* ===== Animation riêng mẫu Điện Ảnh ===== */
+(function(){
+const G=window.gsap,R=window.W&&W.reduced,doc=document;
+if(G&&R)doc.documentElement.classList.add('no-gsap');
+
+/* lời bình: nhân đôi để chạy vòng */
+doc.addEventListener('w:wishes',()=>{const src=[...doc.querySelectorAll('#wishes .rv')],m=doc.getElementById('marq');m.innerHTML='';
+  if(!src.length){m.innerHTML='<p class="w-empty" style="width:100vw">Chưa có lời bình nào — hãy là người đầu tiên.</p>';m.style.animation='none';return}
+  m.style.animation='';const list=src.length<4?[...src,...src,...src]:src;
+  [...list,...list].forEach(n=>m.appendChild(n.cloneNode(true)))});
+/* lịch: khoanh đỏ ngày cưới */
+doc.addEventListener('w:ready',()=>{const on=doc.querySelector('.calbox .cal-g span.on');if(on)on.insertAdjacentHTML('beforeend','<svg viewBox="0 0 54 46"><path id="circ" d="M6 24C4 8 40 2 48 16s-8 26-26 26S2 32 10 14" fill="none" stroke="#c2392b" stroke-width="2.4" stroke-linecap="round"/></svg>')});
+/* đồng hồ lật */
+const prev={};
+doc.addEventListener('w:tick',e=>{const v=e.detail;['d','h','m','s'].forEach(k=>{const s=String(Math.min(v[k],99)).padStart(2,'0'),box=doc.querySelector(`[data-unit="${k}"]`);if(!box)return;
+  box.querySelectorAll('.fd span').forEach((sp,i)=>{if(sp.textContent!==s[i]){sp.textContent=s[i];
+    if(G&&!R&&prev[k]!==undefined)gsap.fromTo(sp,{rotationX:-90,transformPerspective:300},{rotationX:0,duration:.45,ease:'back.out(2)'})}});prev[k]=s})});
+
+if(!G||R)return;
+gsap.registerPlugin(ScrollTrigger);
+/* chờ: vòng quét leader */
+const sw={a:0};const swT=gsap.to(sw,{a:360,duration:1.2,repeat:-1,ease:'none',onUpdate:()=>doc.getElementById('sweep').style.background=`conic-gradient(#ffffff30 ${sw.a}deg,#ffffff00 ${sw.a}deg)`});
+gsap.set('#hero .mask>span, #hero .meta, #hero .billing',{yPercent:110});gsap.set('#hero .meta, #hero .billing',{autoAlpha:0});
+
+function hero(){const tl=gsap.timeline({defaults:{ease:'power4.out'}});
+  tl.fromTo('#hero .bar.t',{yPercent:-100},{yPercent:0,duration:1},0).fromTo('#hero .bar.b',{yPercent:100},{yPercent:0,duration:1},0)
+    .from('#hero .photo',{scale:1.3,duration:2.4,ease:'power2.out'},0)
+    .to('#hero .mask>span',{yPercent:0,stagger:.14,duration:1.2},.4)
+    .to('#hero .meta, #hero .billing',{yPercent:0,autoAlpha:1,stagger:.15,duration:1},'-=.6')
+    .to('#hero .bar',{height:'5vh',duration:1.2,ease:'power2.inOut'},'-=.6');
+  gsap.to('#hero .photo',{scale:1.12,duration:20,ease:'none',repeat:-1,yoyo:true,delay:2.4});
+  return tl}
+
+doc.addEventListener('w:open',e=>{
+  if(e.detail.instant){swT.kill();gsap.set('#gate',{display:'none'});hero().progress(1);scroll();return}
+  const n=doc.getElementById('lnum');swT.timeScale(2.6);
+  gsap.timeline()
+    .to('#gate .btn, #gate .tag, #gate .guest',{autoAlpha:0,duration:.3})
+    .call(()=>n.textContent='3').to('.leader',{scale:1.04,duration:.12,yoyo:true,repeat:1})
+    .call(()=>n.textContent='2',null,'+=.45').to('.leader',{scale:1.04,duration:.12,yoyo:true,repeat:1})
+    .call(()=>n.textContent='1',null,'+=.45').to('.leader',{scale:1.04,duration:.12,yoyo:true,repeat:1})
+    .to('#flash',{opacity:1,duration:.08},'+=.4').to('#flash',{opacity:0,duration:.08}).to('#flash',{opacity:.8,duration:.05}).to('#flash',{opacity:0,duration:.3})
+    .set('#gate',{display:'none'}).call(()=>swT.kill())
+    .add(hero(),'-=.2').add(scroll)});
+
+function scroll(){const st=(t,s='top 80%')=>({trigger:t,start:s});
+  /* tiêu đề: chữ trồi lên từ mặt nạ */
+  gsap.utils.toArray('.sec:not(#hero) .h2').forEach(h=>gsap.from(h.querySelectorAll('.mask>span'),{yPercent:110,stagger:.12,duration:1.1,ease:'power4.out',scrollTrigger:st(h,'top 85%')}));
+  /* poster: cuộn thì phóng ảnh + mờ dần */
+  gsap.to('#hero .in',{y:-80,autoAlpha:0,ease:'none',scrollTrigger:{trigger:'#hero',start:'top top',end:'bottom top',scrub:true}});
+  /* diễn viên: lau ảnh ngang + số viền chạy chậm hơn */
+  gsap.utils.toArray('#cast .actor').forEach((a,i)=>{
+    gsap.fromTo(a.querySelector('.img'),{clipPath:i?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0%)',duration:1.4,ease:'power4.inOut',scrollTrigger:st(a)});
+    gsap.from(a.querySelector('.no'),{y:-60,ease:'none',scrollTrigger:{trigger:a,start:'top bottom',end:'bottom top',scrub:true}});
+    gsap.from(a.querySelectorAll('h3,small'),{y:30,autoAlpha:0,stagger:.1,duration:.8,delay:.6,scrollTrigger:st(a)})});
+  gsap.from('#cast .credits-pp p, #cast .credits-pp small',{letterSpacing:'.5em',autoAlpha:0,stagger:.08,duration:1.2,ease:'power2.out',scrollTrigger:st('#cast .credits-pp')});
+  /* vé: in ra từ khe máy */
+  gsap.from('#invite .ticket',{y:120,rotation:-6,autoAlpha:0,duration:1.2,ease:'power3.out',scrollTrigger:st('#invite')});
+  gsap.from('#invite .ticket .code',{scaleX:0,transformOrigin:'0 50%',duration:1,delay:.8,scrollTrigger:st('#invite')});
+  const circ=doc.getElementById('circ');if(circ){const L=circ.getTotalLength();gsap.fromTo(circ,{strokeDasharray:L,strokeDashoffset:L},{strokeDashoffset:0,duration:1.2,delay:1,ease:'power2.inOut',scrollTrigger:st('#invite .calbox')})}
+  gsap.from('#invite .calbox .cal-g span',{autoAlpha:0,stagger:.012,duration:.2,scrollTrigger:st('#invite .calbox')});
+  /* lịch chiếu: lướt vào như bảng điện */
+  gsap.from('#shows .show',{x:120,autoAlpha:0,stagger:.18,duration:1,ease:'power3.out',scrollTrigger:st('#shows .shows')});
+  gsap.from('#shows .premiere .info > *',{y:30,autoAlpha:0,stagger:.08,duration:.7,scrollTrigger:st('#shows .premiere')});
+  gsap.fromTo('#shows .premiere .mapw',{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)',duration:1.4,ease:'power4.inOut',scrollTrigger:st('#shows .premiere')});
+  /* cuộn phim ngang (máy tính) / trượt dọc (điện thoại) */
+  const mm=gsap.matchMedia();
+  mm.add('(min-width:761px)',()=>{const tr=doc.querySelector('#story .track');if(!tr||!tr.children.length||doc.getElementById('story').classList.contains('w-hide'))return;const dist=()=>tr.scrollWidth-innerWidth;
+    gsap.to(tr,{x:()=>-dist(),ease:'none',scrollTrigger:{trigger:'#story .reel',start:'top top',end:()=>'+='+dist(),pin:true,scrub:.6,invalidateOnRefresh:true}});
+    gsap.from('#story .frame .scr',{filter:'brightness(0)',stagger:.2,duration:1,scrollTrigger:st('#story .reel','top 60%')})});
+  mm.add('(max-width:760px)',()=>{gsap.utils.toArray('#story .frame').forEach(f=>gsap.from(f,{x:-60,autoAlpha:0,duration:.8,scrollTrigger:st(f,'top 88%')}))});
+  /* đồng hồ: lật vào */
+  gsap.from('#count .fd',{rotationX:-110,transformPerspective:500,transformOrigin:'50% 0',autoAlpha:0,stagger:.06,duration:.8,ease:'back.out(1.6)',scrollTrigger:st('#count .flips')});
+  /* hậu trường: đen trắng → màu + thị sai */
+  gsap.utils.toArray('#album .p').forEach((p,i)=>{
+    gsap.fromTo(p.querySelector('span'),{scale:1.35,filter:'grayscale(1) brightness(.7)'},{scale:1,filter:'grayscale(0) brightness(1)',ease:'none',scrollTrigger:{trigger:p,start:'top bottom',end:'center 55%',scrub:true}});
+    gsap.to(p,{y:(i%3-1)*-50,ease:'none',scrollTrigger:{trigger:p,start:'top bottom',end:'bottom top',scrub:true}})});
+  /* phòng vé: xé vé */
+  gsap.from('#gift .qt',{y:80,rotation:i=>i?5:-5,autoAlpha:0,stagger:.2,duration:1,ease:'back.out(1.4)',scrollTrigger:st('#gift .box')});
+  /* đặt chỗ */
+  gsap.from('#rsvp .book > div',{y:50,autoAlpha:0,stagger:.2,duration:.9,scrollTrigger:st('#rsvp .book')});
+  /* danh đề: chạy chữ */
+  const roll=doc.getElementById('roll');
+  gsap.to(roll,{y:()=>-(roll.offsetHeight+innerHeight),ease:'none',scrollTrigger:{trigger:'#end .roll',start:'top top',end:'+=1400',pin:true,scrub:1,invalidateOnRefresh:true}});
+  gsap.from('#end .het',{scale:1.6,autoAlpha:0,filter:'blur(12px)',duration:1.6,ease:'power3.out',scrollTrigger:st('#end .fin','top 75%')});
+}
+})();
+</script>
+</body>
+</html>

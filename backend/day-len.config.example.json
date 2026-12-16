@@ -1,0 +1,4 @@
+{
+  "test":  { "scriptId": "DAN_SCRIPT_ID_CUA_GAS_TEST",  "deploymentId": "DAN_DEPLOYMENT_ID_WEB_APP_TEST" },
+  "chinh": { "scriptId": "DAN_SCRIPT_ID_CUA_GAS_CHINH", "deploymentId": "DAN_DEPLOYMENT_ID_WEB_APP_CHINH" }
+}
