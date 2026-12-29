@@ -1,8 +1,9 @@
-/* core.js v5 — logic dùng chung cho MỌI mẫu thiệp (mẫu chỉ lo giao diện + animation)
+/* core.js v6 — logic dùng chung cho MỌI mẫu thiệp (mẫu chỉ lo giao diện + animation)
    Nguồn dữ liệu (ưu tiên):
-     1) window.__THIEP__ do Cloudflare Function chèn vào khi mở /thiep/<mã>[/k/<mã khách>] (dữ liệu từ Google Sheet của cặp đôi)
+     1) window.__THIEP__ do Apps Script (doGet) chèn vào khi mở ...exec?t=<mã>[&k=<mã khách>] (dữ liệu từ Google Sheet của cặp đôi)
      2) window.DEMO (js/demo.js): xem nhanh mẫu trong kho mẫu (ảnh thu nhỏ)
-   v5: tự thêm nút "Thêm vào lịch" (.ics) cạnh nút chỉ đường, ô bẫy bot (honeypot) vào form
+   v6: trang chạy trong khung (iframe) của Google → không dùng location.href làm link chia sẻ; gửi dữ liệu bằng google.script.run
+   Tự thêm nút "Thêm vào lịch" (.ics) cạnh nút chỉ đường, ô bẫy bot (honeypot) vào form
    Gắn dữ liệu bằng thuộc tính:
    data-w="path" · data-w-src · data-w-bg · data-w-href · data-w-if="path" (ẩn nếu trống)
    data-w-each="story|ceremonies|schedule|gifts|photos" + <template>: data-f, data-f-src, data-f-bg, data-f-href, data-fa="attr:field;..."
@@ -13,7 +14,6 @@
 */
 (function(){
 const doc=document,root=doc.documentElement,qs=new URLSearchParams(location.search);
-const API=(window.SITE&&SITE.api)||'/api';
 const W=window.W={thumb:qs.has('thumb'),preview:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,opened:false};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));W.esc=esc;
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -71,7 +71,7 @@ function build(){
     gifts:()=>(C.gifts||[]).filter(g=>g.account).map((g,i)=>({...g,i:i+1,qr:qrURL(g)})),
     photos:()=>(C.photos||[]).map((src,i)=>({src,big:(C._lb&&C._lb[i])||src,i:i+1,n:p2(i+1),total:C.photos.length}))
   };
-  W.data=D;W.lists=LISTS;W.slug=C._slug||'';
+  W.data=D;W.lists=LISTS;W.slug=C._slug||'';W.url=(S&&S.url)||location.href;
 }
 const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 const empty=v=>v==null||v===''||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.values(v).some(x=>x));
@@ -119,7 +119,7 @@ function icsText(){const d=toDate(C.dateISO);if(!d)return'';
   const st=new Date(String(C.dateISO).slice(0,19)+'+07:00'),en=new Date(st.getTime()+4*36e5);   // giờ Việt Nam, tiệc ~4 tiếng
   const z=x=>x.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
   const e=v=>String(v||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
-  const url=location.origin+(W.slug?'/thiep/'+W.slug:location.pathname);
+  const url=W.url;
   return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Thiep Cuoi//VI','CALSCALE:GREGORIAN','BEGIN:VEVENT',
     'UID:'+(W.slug||'demo')+'-'+z(st)+'@thiep-cuoi','DTSTAMP:'+z(new Date()),'DTSTART:'+z(st),'DTEND:'+z(en),
     'SUMMARY:'+e('Đám cưới '+(C.groom||'')+' & '+(C.bride||'')),'LOCATION:'+e([C.venue,C.address].filter(Boolean).join(', ')),
@@ -140,9 +140,11 @@ function countdown(){clearInterval(cdTimer);const d0=toDate(C.dateISO);const tar
     els.forEach(e=>{if(!e.hasAttribute('data-cd-custom'))e.textContent=p2(v[e.dataset.cd])});emit('w:tick',v)};
   tick();cdTimer=setInterval(tick,1000)}
 
-/* ---------- gọi API ---------- */
-async function api(action,body){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body})});
-  const j=await r.json().catch(()=>({ok:false,error:'Không kết nối được máy chủ.'}));if(!j.ok)throw new Error(j.error||'Lỗi');return j.data}
+/* ---------- gửi dữ liệu về Apps Script (hàm guiKhach trong Code.gs) ---------- */
+function api(action,body){return new Promise((xong,loi)=>{
+  if(!(window.google&&google.script&&google.script.run))return loi(new Error('Không kết nối được máy chủ.'));
+  google.script.run.withSuccessHandler(j=>j&&j.ok?xong(j.data):loi(new Error((j&&j.error)||'Lỗi, vui lòng thử lại.')))
+    .withFailureHandler(()=>loi(new Error('Chưa gửi được, vui lòng thử lại sau ít phút.'))).guiKhach({action,...body})})}
 W.api=api;
 
 /* ---------- lời chúc, RSVP ---------- */
@@ -198,14 +200,16 @@ doc.addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-mus
   if(t.hasAttribute('data-open')){e.preventDefault();W.open()}
   else if(t.hasAttribute('data-ics')){e.preventDefault();downloadIcs()}
   else if(t.hasAttribute('data-music'))W.toggleMusic();
-  else if(t.hasAttribute('data-share')){const u=location.origin+(W.slug?'/thiep/'+W.slug:location.pathname),k=t.dataset.share;
+  else if(t.hasAttribute('data-share')){const u=W.url,k=t.dataset.share;
     if(k==='fb')window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u),'_blank','width=600,height=500');
     if(k==='zalo')window.open('https://zalo.me/share/url?url='+encodeURIComponent(u),'_blank');
     if(k==='copy')copy(u,'Đã sao chép liên kết thiệp')}
   else if(t.hasAttribute('data-copy'))copy(t.dataset.copy,'Đã chép số tài khoản '+t.dataset.copy);
   else if(t.hasAttribute('data-saveqr'))window.open(t.dataset.saveqr,'_blank');
   else if(t.hasAttribute('data-lb')){const all=[...doc.querySelectorAll('[data-lb]')];lbList=all.map(x=>x.dataset.lb);lbShow(all.indexOf(t));lb.classList.add('on')}});
-function copy(txt,msg){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>W.toast(msg)).catch(()=>prompt('Sao chép:',txt))}
+/* trong khung của Google, navigator.clipboard thường bị chặn → thử cách cũ (execCommand) → cuối cùng hiện ô để tự chép */
+function copyOld(txt){const a=doc.createElement('textarea');a.value=txt;a.style.cssText='position:fixed;left:-9999px;top:0';doc.body.appendChild(a);a.select();let ok=false;try{ok=doc.execCommand('copy')}catch(e){}a.remove();return ok}
+function copy(txt,msg){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).catch(()=>{if(!copyOld(txt))throw 0}).then(()=>W.toast(msg)).catch(()=>prompt('Sao chép:',txt))}
 W.toast=msg=>{let t=doc.querySelector('.w-toast');if(!t){t=doc.createElement('div');t.className='w-toast';doc.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)};
 
 /* ---------- CSS chung tối thiểu ---------- */

@@ -1,39 +1,53 @@
 ﻿<#
-  Đẩy backend (Code.gs + appsscript.json) lên Google Apps Script và cập nhật Web App (giữ nguyên URL).
-  Cách dùng (PowerShell, trong thư mục backend):
-      .\day-len.ps1 test      # GAS bản thử  (đi với nhánh Test)
-      .\day-len.ps1 chinh     # GAS bản chính (đi với nhánh main) — hỏi xác nhận
+  Đẩy web thiệp cưới lên Google Apps Script bằng 1 lệnh (link web giữ nguyên).
+  Cách dùng (PowerShell, trong thư mục backend):   .\day-len.ps1
+  Các bước: kiểm tra code -> gộp file vào backend\dist -> đẩy lên -> cập nhật web app -> kiểm tra lại web.
+
   Lần đầu: npx @google/clasp@2.4.2 login ; bật Apps Script API tại https://script.google.com/home/usersettings ;
-           copy day-len.config.example.json -> day-len.config.json rồi điền scriptId + deploymentId.
+           copy day-len.config.example.json -> day-len.config.json, điền scriptId (deploymentId điền sau lần đẩy đầu tiên).
   Không lưu token/mật khẩu nào trong GitHub: clasp giữ đăng nhập ở máy bạn (~/.clasprc.json).
 #>
-param([Parameter(Mandatory=$true)][ValidateSet('test','chinh')][string]$MoiTruong)
 $ErrorActionPreference = 'Stop'
-Set-Location -Path $PSScriptRoot
-$clasp = @('-y','@google/clasp@2.4.2')
-if (-not (Test-Path 'day-len.config.json')) { throw 'Thiếu day-len.config.json (copy từ day-len.config.example.json rồi điền).' }
-$cfg = (Get-Content 'day-len.config.json' -Raw -Encoding UTF8 | ConvertFrom-Json).$MoiTruong
-if (-not $cfg -or $cfg.scriptId -like 'DAN_*' -or $cfg.deploymentId -like 'DAN_*') { throw "Chưa điền scriptId/deploymentId cho '$MoiTruong' trong day-len.config.json" }
-
-$nhanh = ''
-try { $nhanh = (git rev-parse --abbrev-ref HEAD).Trim() } catch {}
-if ($MoiTruong -eq 'chinh') {
-  if ($nhanh -and $nhanh -ne 'main') { Write-Warning "Đang ở nhánh '$nhanh', không phải main." }
-  $ok = Read-Host 'Đẩy lên GAS BẢN CHÍNH (khách thật đang dùng)? Gõ CO để tiếp tục'
-  if ($ok -ne 'CO') { Write-Host 'Đã huỷ.'; exit 1 }
+$goc = Split-Path -Parent $PSScriptRoot
+function Chay([string]$ten, [scriptblock]$lenh) {
+  Write-Host "== $ten"
+  & $lenh
+  if ($LASTEXITCODE -ne 0) { throw "Lỗi ở bước: $ten" }
 }
 
-@{ scriptId = $cfg.scriptId; rootDir = '.' } | ConvertTo-Json | Set-Content -Path '.clasp.json' -Encoding ASCII
-$commit = ''
-try { $commit = (git rev-parse --short HEAD).Trim() } catch {}
-$moTa = "v5 $MoiTruong $commit $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Chưa cài Node.js (cần bản 20 trở lên): https://nodejs.org' }
+$fileCfg = Join-Path $PSScriptRoot 'day-len.config.json'
+if (-not (Test-Path $fileCfg)) { throw 'Thiếu day-len.config.json (copy từ day-len.config.example.json rồi điền scriptId).' }
+$cfg = Get-Content $fileCfg -Raw -Encoding UTF8 | ConvertFrom-Json
+if (-not $cfg.scriptId -or $cfg.scriptId -like 'DAN_*') { throw 'Chưa điền scriptId trong day-len.config.json' }
+$coDeploy = $cfg.deploymentId -and ($cfg.deploymentId -notlike 'DAN_*')
+$clasp = '@google/clasp@2.4.2'
+$fileClasp = Join-Path $PSScriptRoot '.clasp.json'
 
-Write-Host "== Đẩy code lên GAS ($MoiTruong)..."
-npx @clasp push -f
-if ($LASTEXITCODE -ne 0) { throw 'clasp push lỗi' }
-Write-Host "== Cập nhật Web App (deploymentId $($cfg.deploymentId))..."
-npx @clasp deploy -i $cfg.deploymentId -d $moTa
-if ($LASTEXITCODE -ne 0) { throw 'clasp deploy lỗi' }
-Remove-Item '.clasp.json' -ErrorAction SilentlyContinue
-Write-Host "XONG: $moTa"
-Write-Host 'Kiểm tra: node ..\scripts\health-check.mjs <URL web tương ứng>'
+Push-Location $goc
+try {
+  if (-not (Test-Path 'node_modules/esbuild')) { Chay 'Cài thư viện (chỉ lần đầu)' { npm ci } }
+  Chay 'Kiểm tra cú pháp' { npm run --silent check }
+  Chay 'Kiểm thử backend' { node --test --test-reporter=dot tests/backend.test.mjs }
+  Chay 'Gộp file' { node scripts/build-gas.mjs }
+  $ma = (Get-Content 'backend/.build-id' -Raw).Trim()
+
+  Set-Location $PSScriptRoot
+  @{ scriptId = $cfg.scriptId; rootDir = 'dist' } | ConvertTo-Json | Set-Content -Path $fileClasp -Encoding ASCII
+  Chay 'Đẩy code lên Apps Script' { npx -y $clasp push -f }
+  if (-not $coDeploy) {
+    Write-Host ''
+    Write-Host 'Code đã lên Apps Script. Lần đầu cần tạo web app bằng tay (xem docs/trien-khai.md, bước 3):' -ForegroundColor Yellow
+    Write-Host '  Apps Script > Triển khai > Tùy chọn triển khai mới > Ứng dụng web > Thực thi: Tôi, Quyền truy cập: Bất kỳ ai'
+    Write-Host '  rồi dán "Mã triển khai" vào deploymentId trong day-len.config.json.'
+    return
+  }
+  Chay 'Cập nhật web app (link giữ nguyên)' { npx -y $clasp deploy -i $cfg.deploymentId -d "v6-$ma" }
+  Set-Location $goc
+  Chay 'Kiểm tra lại web' { node scripts/health-check.mjs "https://script.google.com/macros/s/$($cfg.deploymentId)/exec" --expect-build $ma --wait 120 }
+  Write-Host "XONG: bản $ma đã chạy." -ForegroundColor Green
+}
+finally {
+  Remove-Item $fileClasp -ErrorAction SilentlyContinue
+  Pop-Location
+}

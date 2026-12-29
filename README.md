@@ -1,21 +1,21 @@
-# Thiệp cưới online v5
-Web thiệp mời cưới nhiều cặp đôi, 0 đồng: **Cloudflare Pages** (web + Functions) · **Google Apps Script** (API) · **Google Sheet** (admin 1 Sheet master, mỗi cặp đôi 1 Sheet riêng).
+# Thiệp cưới online v6
+Web thiệp mời cưới nhiều cặp đôi, 0 đồng, chỉ dùng **Google Apps Script** (web + xử lý) và **Google Sheet** (1 Sheet quản trị, mỗi cặp đôi 1 Sheet riêng).
 
 - 3 mẫu: Song Hỷ, Vườn Hoa, Điện Ảnh (`public/mau/<mẫu>/v1.html`), logic chung `public/js/core.js`
-- Thiệp: `/thiep/<mã>` · link riêng khách: `/thiep/<mã>/k/<mã khách>` · xem thử: `?xt=…`
+- Link sau `/exec`: thiệp `?t=<mã>` · khách riêng `&k=<mã khách>` · xem thử `&xt=…`
 - Khách: xác nhận tham dự, lời chúc, QR mừng cưới (VietQR), thêm vào lịch (.ics), chỉ đường Google Maps, âm lịch, đếm ngược, nhạc
-- Chống spam: ô bẫy bot, giới hạn theo IP (Cloudflare) + theo thiệp (GAS), bỏ trùng, chặn link
-- CI/CD: nhánh `Test` (bản thử) / `main` (bản chính); GitHub Actions: kiểm tra cú pháp + backend + Playwright; kiểm tra sau deploy
 
 | Thư mục | Nội dung |
 |---|---|
-| `public/` | Web tĩnh (Cloudflare Pages output) |
-| `functions/`, `lib/` | Cloudflare Pages Functions: `/api`, `/thiep/*` |
-| `backend/` | `Code.gs` + `appsscript.json` (GAS), `day-len.ps1` (đẩy GAS bằng clasp) |
-| `tests/` | Giả lập GAS (`gas-shim.mjs`), máy chủ thử (`dev-server.mjs`), kiểm thử backend + Playwright |
-| `scripts/` | `check.mjs`, `build-version.mjs` (lệnh build Cloudflare), `health-check.mjs` |
-| `.github/workflows/` | `ci.yml`, `sau-deploy.yml` |
+| `public/` | Mã nguồn giao diện (sửa ở đây) |
+| `backend/` | `Code.gs`, `appsscript.json`, `day-len.ps1` (đẩy lên Google bằng 1 lệnh); `dist/` tự tạo |
+| `scripts/` | `build-gas.mjs` (gộp file), `check.mjs`, `health-check.mjs`, `chup-mau.mjs` (chụp ảnh kho mẫu) |
+| `tests/` | Giả lập Apps Script, kiểm thử backend + bảo mật, Playwright |
+| `docs/` | Hướng dẫn |
 
-Chạy thử tại máy: `npm ci` → `npx playwright install chromium` → `npm test` → `npm run dev` (http://127.0.0.1:8788, có sẵn 3 thiệp demo).
+Chạy thử tại máy: `npm ci` → `npm run dev` → http://127.0.0.1:8788/macros/s/dev/exec (có sẵn 3 thiệp demo).
+Kiểm thử: `npx playwright install chromium` (1 lần) → `npm test`.
 
-**Triển khai từng bước:** [docs/trien-khai.md](docs/trien-khai.md)
+**Quy tắc bảo mật:** hàm mới trong `Code.gs` phải có tên kết thúc bằng `_`; nếu không, bất kỳ ai mở thiệp cũng gọi được.
+
+**Triển khai từng bước:** [docs/trien-khai.md](docs/trien-khai.md) · Bản cũ dùng Cloudflare: tag `v5-cloudflare`

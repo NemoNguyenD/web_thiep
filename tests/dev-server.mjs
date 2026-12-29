@@ -1,62 +1,42 @@
-// Máy chủ chạy thử tại máy (giống Cloudflare Pages): phục vụ public/, chạy functions/, backend = Code.gs trên gas-shim.
-// Dùng cho Playwright và kiểm tra nhanh: node tests/dev-server.mjs  →  http://127.0.0.1:8788
-import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
-import {createGas} from './gas-shim.mjs';
-const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const PUB=path.join(ROOT,'public');
-const PORT=Number(process.env.PORT||8788);const BASE=`http://127.0.0.1:${PORT}`;
-const MIME={'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon'};
-
-/* Cache API giả (caches.default) */
-class MemCache{constructor(){this.m=new Map()}key(r){return typeof r==='string'?r:r.url}
-  async match(r){const v=this.m.get(this.key(r));if(!v)return undefined;if(v.exp<Date.now()){this.m.delete(this.key(r));return undefined}return new Response(v.body,{headers:v.headers})}
-  async put(r,res){const cc=res.headers.get('cache-control')||'';const ma=Number((cc.match(/max-age=(\d+)/)||[])[1]||60);this.m.set(this.key(r),{body:await res.text(),headers:[...res.headers],exp:Date.now()+ma*1000})}
-  async delete(r){return this.m.delete(this.key(r))}}
-globalThis.caches={default:new MemCache()};
-
+// Máy chủ chạy thử tại máy, giống Apps Script web app: trang ngoài (thanh cảnh báo) + khung iframe sandbox chứa trang thiệp,
+// google.script.run gọi thẳng Code.gs trên gas-shim. Dùng cho Playwright và xem nhanh: npm run dev → http://127.0.0.1:8788/macros/s/dev/exec
+import http from 'node:http';import {build} from '../scripts/build-gas.mjs';import {createGas} from './gas-shim.mjs';
+const PORT=Number(process.env.PORT||8788);
+const NGOAI=`http://127.0.0.1:${PORT}`,TRONG=`http://localhost:${PORT}`;          // 2 nguồn khác nhau, như script.google.com và googleusercontent.com
+const EXEC='/macros/s/dev/exec',WEB='https://script.google.com'+EXEC;             // web_url phải đúng dạng Google; khi trả trang thì đổi về máy này
+const SANDBOX='allow-downloads allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts';   // tài liệu HtmlService (script gắn Sheet)
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+build();
 let gas;
-export function resetData(){
-  globalThis.caches.default=new MemCache();
-  gas=createGas({props:{PROXY_KEY:'test-key',SITE_URL:BASE}});
-  gas.ctx.caiDat();gas.ctx.seedDemo();
+function resetData(){
+  gas=createGas();const c=gas.ctx;c.caiDat_();gas.cauHinh('web_url',WEB);gas.cauHinh('lien_he_link','https://zalo.me/0900000000');c.seedDemo_();
   // 1 thiệp THẬT đang tắt (chưa mở cho khách) để thử link xem thử
-  const reg=gas.ctx.taoThiep({ma:'nam-anh-2027',ten:'Nam & Anh',email:'capdoi@example.com',mau:'vuon-hoa'});
-  gas.ctx.writeInfo(gas.ctx.cs(reg.sheet_id),{groom:'Nam',bride:'Anh',ngay_cuoi:'21/11/2027',partyTime:'18h',venue:'Nhà hàng Thử',address:'Hà Nội',anh_bia:'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?usp=sharing'});
-  return gas;
+  const reg=c.taoThiep_({ma:'nam-anh-2027',ten:'Nam & Anh',email:'capdoi@example.com',mau:'vuon-hoa'});
+  c.writeInfo_(c.cs_(reg.sheet_id),{groom:'Nam',bride:'Anh </script><script>window.__XSS=1</script>',ngay_cuoi:'21/11/2027',partyTime:'18h',venue:'Nhà hàng Thử',address:'Hà Nội',anh_bia:'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?usp=sharing'});
 }
 resetData();
-
-function serveFile(p){
-  let f=path.join(PUB,decodeURIComponent(p));if(!f.startsWith(PUB))return null;
-  if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');
-  if(!fs.existsSync(f))return null;
-  return new Response(fs.readFileSync(f),{headers:{'content-type':MIME[path.extname(f)]||'application/octet-stream'}});
+const GSR=`<script>window.google={script:{run:(function mk(ok,loi){return new Proxy({},{get(t,k){
+  if(k==='withSuccessHandler')return f=>mk(f,loi);if(k==='withFailureHandler')return f=>mk(ok,f);
+  return(...a)=>{fetch('/__run',{method:'POST',body:JSON.stringify({fn:k,args:a})}).then(r=>r.json()).then(j=>j.err?(loi&&loi(new Error(j.err))):(ok&&ok(j.res)))}}})})()}};</script>`;
+const doiMay=s=>s.replaceAll(WEB,NGOAI+EXEC);
+const HTML={'content-type':'text/html;charset=utf-8'},JS={'content-type':'application/json;charset=utf-8'};
+async function route(u,body){
+  const q=Object.fromEntries(u.searchParams);
+  if(u.pathname==='/')return[302,{location:EXEC},''];
+  if(u.pathname===EXEC){
+    const o=gas.get(q);if(!o._meta)return[200,JS,o.getContent()];                    // ContentService (health)
+    return[200,HTML,`<!DOCTYPE html><html><head><title>${esc(o._title)}</title>${Object.entries(o._meta).map(([n,c])=>`<meta name="${n}" content="${esc(c)}">`).join('')}
+<style>body{margin:0;display:flex;flex-direction:column;height:100vh}#canh-bao{font:13px/1 Arial;background:#eee;padding:9px;text-align:center}iframe{flex:1;border:0;width:100%}</style></head>
+<body><div id="canh-bao">(giả lập thanh cảnh báo của Google)</div><iframe id="khung" sandbox="${SANDBOX}" src="${TRONG}/__khung${esc(u.search)}"></iframe></body></html>`];
+  }
+  if(u.pathname==='/__khung')return[200,HTML,doiMay(gas.get(q).getContent()).replace('<head>',()=>'<head>'+GSR)];
+  if(u.pathname==='/__run'){const{fn,args}=JSON.parse(body);try{return[200,JS,JSON.stringify({res:gas.run(fn,...args)})]}catch(e){return[200,JS,JSON.stringify({err:e.message})]}}
+  if(u.pathname==='/__test/reset'){resetData();return[200,JS,'{}']}
+  if(u.pathname==='/__test/tab')return[200,JS,JSON.stringify(gas.tab(q.ma,q.tab))];
+  if(u.pathname==='/__test/xt')return[200,JS,JSON.stringify({xt:gas.ctx.xtOf_(q.ma)})];
+  return[404,HTML,'not found'];
 }
-const ASSETS={fetch:async u=>serveFile(new URL(u).pathname)||new Response('not found',{status:404})};
-const env={GAS_URL:BASE+'/__gas',PROXY_KEY:'test-key',RATE_LIMIT:process.env.RATE_LIMIT||'6',ASSETS};
-const fnApi=await import(pathToFileURL(path.join(ROOT,'functions/api.js')));
-const fnThiep=await import(pathToFileURL(path.join(ROOT,'functions/thiep/[[path]].js')));
-
-async function route(req){
-  const u=new URL(req.url);
-  if(u.pathname==='/__gas'){const body=await req.json();return Response.json(gas.post(body))}
-  if(u.pathname==='/__test/reset'){resetData();return Response.json({ok:true})}
-  if(u.pathname==='/__test/tab'){return Response.json(gas.tab(u.searchParams.get('ma'),u.searchParams.get('tab')))}
-  if(u.pathname==='/__test/xt'){return Response.json({xt:gas.ctx.xtOf(u.searchParams.get('ma'))})}
-  const ctx={request:req,env,params:{},waitUntil:()=>{}};
-  if(u.pathname==='/api'){return req.method==='POST'?fnApi.onRequestPost(ctx):fnApi.onRequestGet(ctx)}
-  if(u.pathname.startsWith('/thiep/')){ctx.params.path=u.pathname.slice(7).split('/').filter(Boolean);return fnThiep.onRequestGet(ctx)}
-  const f=serveFile(u.pathname==='/'?'/index.html':u.pathname);
-  if(f)return f;
-  return new Response(fs.readFileSync(path.join(PUB,'404.html')),{status:404,headers:{'content-type':MIME['.html']}});
-}
-const server=http.createServer(async(nreq,nres)=>{
-  try{
-    const chunks=[];for await(const c of nreq)chunks.push(c);
-    const headers=new Headers();for(const[k,v]of Object.entries(nreq.headers))if(typeof v==='string')headers.set(k,v);
-    headers.set('cf-connecting-ip',nreq.headers['x-test-ip']||nreq.socket.remoteAddress||'127.0.0.1');
-    const req=new Request(BASE+nreq.url,{method:nreq.method,headers,body:['GET','HEAD'].includes(nreq.method)?undefined:Buffer.concat(chunks)});
-    const res=await route(req);
-    nres.writeHead(res.status,Object.fromEntries(res.headers));nres.end(Buffer.from(await res.arrayBuffer()));
-  }catch(e){console.error(e);nres.writeHead(500);nres.end('dev-server error: '+e.message)}
-});
-server.listen(PORT,'127.0.0.1',()=>console.log('dev-server '+BASE));
+http.createServer(async(req,res)=>{
+  try{const c=[];for await(const x of req)c.push(x);const[st,h,b]=await route(new URL(req.url,NGOAI),Buffer.concat(c).toString('utf8'));res.writeHead(st,h);res.end(b)}
+  catch(e){console.error(e);res.writeHead(500);res.end('dev-server error: '+e.message)}
+}).listen(PORT,()=>console.log('dev-server '+NGOAI+EXEC));

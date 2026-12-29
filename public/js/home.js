@@ -1,11 +1,12 @@
-/* Trang chủ: kho mẫu (lấy danh sách từ server, dự phòng js/data.js), xem trước trực tiếp, lọc phong cách + màu */
+/* Trang chủ: kho mẫu. Dữ liệu do Apps Script chèn: window.__DATA__={mau,url,lienHe:{nhan,url},demo:[mã thiệp demo đang mở]} */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let list=TEMPLATES.slice(),fStyle='Tất cả',fColor='Tất cả';
-const file=t=>`/mau/${t.id}/v${t.ver||1}.html`;
-const demo=t=>`/thiep/${SITE.demoPrefix}${t.id}`;
-const preview=t=>`<iframe class="pv" src="${file(t)}?thumb=1" loading="lazy" tabindex="-1" title="Xem trước ${esc(t.name)}"></iframe>`;
-const ro=new ResizeObserver(es=>es.forEach(e=>{const f=e.target.querySelector('iframe.pv');if(f)f.style.transform=`scale(${e.contentRect.width/600})`}));
-const fit=()=>document.querySelectorAll('.thumb,.feat').forEach(b=>ro.observe(b));
+const DL=window.__DATA__&&typeof window.__DATA__==='object'?window.__DATA__:{};
+const meta={};TEMPLATES.forEach(t=>meta[t.id]=t);
+const list=Array.isArray(DL.mau)&&DL.mau.length?DL.mau.map(t=>({...meta[t.id],...t,badge:(meta[t.id]||{}).badge})):TEMPLATES.slice();
+const LH=DL.lienHe&&DL.lienHe.url?DL.lienHe:null;
+let fStyle='Tất cả',fColor='Tất cả';
+const demo=t=>DL.url&&(DL.demo||[]).includes('demo-'+t.id)?DL.url+'?t=demo-'+encodeURIComponent(t.id):'';
+const preview=t=>(window.ANH_MAU||{})[t.id]?`<img class="pv" src="${ANH_MAU[t.id]}" alt="Mẫu ${esc(t.name)}">`:'';
 function uniq(k){const s=new Set();list.forEach(t=>[].concat(t[k]).forEach(x=>x&&s.add(x)));return['Tất cả',...s]}
 function renderFilters(){document.getElementById('filters').innerHTML=
   `<span class="fl-l">Phong cách</span>`+uniq('tags').map(x=>`<button class="chip ${x===fStyle?'active':''}" data-fs="${esc(x)}">${esc(x)}</button>`).join('')+
@@ -15,13 +16,12 @@ function renderCards(){const v=list.filter(t=>(fStyle==='Tất cả'||t.tags.inc
    <div class="card" data-mau="${esc(t.id)}">${t.badge?`<span class="badge">${esc(t.badge)}</span>`:''}
      <div class="thumb">${preview(t)}</div>
      <div class="cb"><h3>${esc(t.name)}</h3><div class="tg">${t.tags.map(esc).join(' · ')} · ${esc(t.color)}</div><p class="ds">${esc(t.desc||'')}</p>
-       <div class="act"><a class="btn" href="${demo(t)}" target="_blank" rel="noopener">Xem thiệp mẫu</a><a class="btn solid" href="${esc(SITE.contact.url)}" target="_blank" rel="noopener">Đặt mẫu này</a></div></div>
-   </div>`).join(''):'<p class="empty">Không có mẫu phù hợp bộ lọc.</p>';fit()}
-function renderAll(){document.getElementById('count').textContent=list.length;const f=list[0];
-  document.getElementById('feat').innerHTML=f?preview(f)+`<a class="feat-go" href="${demo(f)}" target="_blank" rel="noopener">Xem thiệp mẫu ${esc(f.name)} →</a>`:'';
-  renderFilters();renderCards();requestAnimationFrame(()=>document.getElementById('feat').classList.add('enter'))}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-fs],[data-fc]');if(!b)return;if(b.dataset.fs)fStyle=b.dataset.fs;if(b.dataset.fc)fColor=b.dataset.fc;renderFilters();renderCards()});
-document.querySelectorAll('[data-contact]').forEach(a=>{a.href=SITE.contact.url;if(a.dataset.contact==='label')a.textContent=SITE.contact.label});
-renderAll();
-fetch(SITE.api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'templates'})}).then(r=>r.json()).then(j=>{
-  if(j.ok&&Array.isArray(j.data)&&j.data.length){const meta={};TEMPLATES.forEach(t=>meta[t.id]=t);list=j.data.map(t=>({...meta[t.id],...t,badge:(meta[t.id]||{}).badge}));renderAll()}}).catch(()=>{});
+       <div class="act">${demo(t)?`<a class="btn" href="${esc(demo(t))}" target="_blank" rel="noopener">Xem thiệp mẫu</a>`:''}${LH?`<a class="btn solid" href="${esc(LH.url)}" target="_blank" rel="noopener">Đặt mẫu này</a>`:''}</div></div>
+   </div>`).join(''):'<p class="empty">Không có mẫu phù hợp bộ lọc.</p>'}
+document.addEventListener('click',e=>{const h=e.target.closest('[data-home]');if(h){e.preventDefault();scrollTo({top:0,behavior:'smooth'});return}
+  const b=e.target.closest('[data-fs],[data-fc]');if(!b)return;if(b.dataset.fs)fStyle=b.dataset.fs;if(b.dataset.fc)fColor=b.dataset.fc;renderFilters();renderCards()});
+document.querySelectorAll('[data-contact]').forEach(a=>{if(!LH){a.remove();return}a.href=LH.url;if(a.dataset.contact==='label')a.textContent=LH.nhan});
+document.querySelectorAll('[data-rieng-tu]').forEach(a=>{if(DL.url)a.href=DL.url+'?p=rieng-tu';else a.remove()});
+document.getElementById('count').textContent=list.length;
+{const f=list[0];document.getElementById('feat').innerHTML=f?preview(f)+(demo(f)?`<a class="feat-go" href="${esc(demo(f))}" target="_blank" rel="noopener">Xem thiệp mẫu ${esc(f.name)} →</a>`:''):''}
+renderFilters();renderCards();requestAnimationFrame(()=>document.getElementById('feat').classList.add('enter'));

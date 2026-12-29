@@ -4,7 +4,7 @@ const DEMO={
   brideFull:"Nguyễn Minh Anh", groomFull:"Trần Hoàng Nam",
   brideParents:{father:"Ông Nguyễn Văn An", mother:"Bà Lê Thị Bình", address:"12 Lê Lợi, Quận 1, TP.HCM"},
   groomParents:{father:"Ông Trần Văn Cường", mother:"Bà Phạm Thị Dung", address:"45 Hai Bà Trưng, Quận 3, TP.HCM"},
-  dateISO:"2027-03-20T17:30:00", time:"17:30, Chủ Nhật",
+  dateISO:"2027-03-20T17:30:00", time:"17:30, Thứ Bảy",
   lunarText:"", /* để trống = tự tính âm lịch từ dateISO */
   /* Các lễ gia tiên */
   ceremonies:[

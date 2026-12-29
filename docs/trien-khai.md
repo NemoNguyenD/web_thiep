@@ -1,109 +1,109 @@
-# Triển khai web thiệp cưới v5
-Hướng dẫn đầy đủ. Mã nguồn: thư mục gốc repo này.
+# Triển khai web thiệp cưới v6 (chỉ Google Apps Script + Google Sheet)
+Mã nguồn: thư mục gốc repo này.
 
 ## 0. Tổng quan
 ```
-Khách ─► Cloudflare Pages (public/ + functions/)  ──/api, /thiep/*──►  Google Apps Script (Web App, gắn Sheet master)
-                                                                          ├─ Sheet master: DangKy · MauThiep · NhatKy
-                                                                          └─ mỗi cặp đôi 1 Sheet: ThongTin · ChuyenTinh · Khach · RSVP · LoiChuc
+Khách mở link  ─►  Google Apps Script (web app)  ─►  Sheet quản trị: DangKy · CauHinh · MauThiep · NhatKy
+                   trả luôn trang thiệp               └─ mỗi cặp đôi 1 Sheet: ThongTin · ChuyenTinh · Khach · RSVP · LoiChuc
 ```
-| | Bản thử (Test) | Bản chính |
-|---|---|---|
-| Nhánh GitHub | `Test` | `main` |
-| Web | `https://test.<tên-project>.pages.dev` | `https://<tên-project>.pages.dev` |
-| GAS + Sheet master | GAS test + `Thiep-Master-TEST` | GAS chính + `Thiep-Master-CHINH` |
-| Đẩy GAS | `.\day-len.ps1 test` | `.\day-len.ps1 chinh` |
+| Trang | Link (phần sau `/exec`) |
+|---|---|
+| Kho mẫu | để trống |
+| Thiệp của cặp đôi | `?t=<mã thiệp>` |
+| Link riêng từng khách | `?t=<mã thiệp>&k=<mã khách>` |
+| Xem thử (khi thiệp chưa mở) | `?t=<mã thiệp>&xt=<mã xem thử>` |
 
-Chi phí: 0 đồng (Cloudflare Pages + Functions gói miễn phí, Google Apps Script/Sheet/Drive của tài khoản Google thường).
+Chi phí 0 đồng. Không cần Cloudflare, tên miền hay máy chủ. GitHub chỉ để lưu code và tự chạy kiểm thử.
 
-## 1. Chuẩn bị (1 lần)
-1. **Tài khoản Google riêng cho dịch vụ** (vd `thiepcuoi.xxx@gmail.com`), bật xác minh 2 bước. Mọi Sheet + GAS thuộc tài khoản này.
-2. Tài khoản **GitHub** (repo mới, vd `web_thiep`) và **Cloudflare** (miễn phí).
-3. Máy Windows: Node.js 20+ và Git.
-4. Bật Apps Script API cho tài khoản dịch vụ: https://script.google.com/home/usersettings → **On**.
+## 1. Chuẩn bị (1 lần, khoảng 10 phút)
+1. Một **tài khoản Google** cho dịch vụ (nên tách riêng), bật xác minh 2 bước. Mọi Sheet và web thuộc tài khoản này.
+2. Bật Apps Script API: đăng nhập tài khoản đó, mở https://script.google.com/home/usersettings → **On**.
+3. Máy Windows cài **Node.js 20 trở lên** (https://nodejs.org).
+4. Mở PowerShell, đăng nhập công cụ đẩy code: `npx @google/clasp@2.4.2 login` → chọn đúng tài khoản ở mục 1.
 
-## 2. Google Sheet master + Apps Script (làm 2 lần: TEST rồi CHÍNH)
-1. Đăng nhập tài khoản dịch vụ → tạo Google Sheet trống, đặt tên `Thiep-Master-TEST`.
-2. **Tiện ích mở rộng → Apps Script**. Đặt tên project `thiep-api-test`.
-3. ⚙ **Cài đặt dự án** → tick "Hiển thị tệp kê khai appsscript.json".
-4. Dán nội dung `backend/Code.gs` vào `Code.gs`, dán `backend/appsscript.json` vào `appsscript.json` → Lưu.
-5. ⚙ **Cài đặt dự án → Thuộc tính tập lệnh** → thêm:
+## 2. Tạo Sheet quản trị + đẩy code lần đầu
+1. Tạo Google Sheet trống, đặt tên `Thiep-Quan-Tri`.
+2. Trong Sheet: **Tiện ích mở rộng → Apps Script** → đặt tên dự án `thiep-cuoi`.
+3. ⚙ **Cài đặt dự án** → chép **Mã tập lệnh** (Script ID).
+4. Trong thư mục `backend/`: copy `day-len.config.example.json` thành `day-len.config.json`, dán Script ID vào `scriptId`.
+5. PowerShell, trong thư mục `backend/`: chạy `.\day-len.ps1`.
+   - Nếu báo "running scripts is disabled": chạy `powershell -ExecutionPolicy Bypass -File .\day-len.ps1`.
+   - Lần đầu, lệnh dừng sau khi đẩy code và nhắc làm bước 3.
 
-   | Thuộc tính | Giá trị |
+## 3. Tạo web app (1 lần)
+1. Tải lại trang Apps Script, sẽ thấy `Code.gs` và các file `.html`.
+2. **Triển khai → Tùy chọn triển khai mới** → ⚙ chọn **Ứng dụng web** → *Thực thi với tư cách*: **Tôi** · *Ai có quyền truy cập*: **Bất kỳ ai** → **Triển khai** → cấp quyền (Nâng cao → Đi tới thiep-cuoi → Cho phép).
+3. Chép 2 thứ:
+   - **Mã triển khai** (Deployment ID) → dán vào `deploymentId` trong `day-len.config.json`.
+   - **URL ứng dụng web** (kết thúc bằng `/exec`) → dùng ở mục 4.
+
+> Từ nay chỉ đẩy bằng `.\day-len.ps1` để giữ nguyên link. **Không** bấm "Tùy chọn triển khai mới" lần nữa: link sẽ khác và các link đã gửi khách không trỏ tới bản mới.
+
+## 4. Cài đặt trong Sheet quản trị
+1. Tải lại Sheet → menu **Thiệp cưới → 1. Cài đặt lần đầu** → cấp quyền nếu được hỏi.
+2. Tab **CauHinh**, cột `gia_tri`:
+
+   | Khoá | Điền |
    |---|---|
-   | `PROXY_KEY` | chuỗi ngẫu nhiên ≥ 32 ký tự, **khác nhau** giữa TEST và CHÍNH (tạo: `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`) |
-   | `SITE_URL` | TEST: `https://test.<tên-project>.pages.dev` · CHÍNH: `https://<tên-project>.pages.dev` (không có `/` cuối) |
+   | `web_url` | URL ứng dụng web ở mục 3 (phải kết thúc bằng `/exec`, không phải `/dev`) |
+   | `lien_he_nhan` | Chữ trên nút đặt thiệp |
+   | `lien_he_link` | Link Zalo/Messenger, vd `https://zalo.me/09xxxxxxxx`. Để trống = ẩn nút |
 
-6. Quay lại Sheet, tải lại trang → menu **Thiệp cưới → 1. Cài đặt lần đầu** → cấp quyền (Nâng cao → Đi tới… → Cho phép). Kết quả "Cấu hình OK".
-7. Apps Script → **Triển khai → Tùy chọn triển khai mới** → loại **Ứng dụng web**, Thực thi với tư cách **Tôi**, Ai có quyền truy cập **Bất kỳ ai** → Triển khai.
-   Ghi lại **URL ứng dụng web** (`https://script.google.com/macros/s/…/exec`) và **Mã triển khai** (Deployment ID).
-8. Ghi **Mã tập lệnh** (Script ID: ⚙ Cài đặt dự án).
-9. Lặp lại 1–8 cho `Thiep-Master-CHINH` / `thiep-api-chinh`.
-10. Trên máy: `backend/` → copy `day-len.config.example.json` thành `day-len.config.json`, điền scriptId + deploymentId của cả 2 (file này **không** đưa lên GitHub). Đăng nhập clasp 1 lần: `npx @google/clasp@2.4.2 login` (chọn tài khoản dịch vụ).
+3. **Thiệp cưới → Kiểm tra cấu hình** → "Cấu hình OK".
+4. **Thiệp cưới → Tạo dữ liệu demo** → 3 thiệp ảo (20 khách, 8 xác nhận, 10 lời chúc; số tài khoản giả).
 
-## 3. GitHub
-1. Tạo repo mới (Private hoặc Public), đưa toàn bộ `web_thiep-AI/` lên nhánh `main`, tạo nhánh `Test` từ `main`.
-   ```
-   git init -b main && git add . && git commit -m "v5" && git remote add origin https://github.com/<user>/web_thiep.git && git push -u origin main
-   git checkout -b Test && git push -u origin Test
-   ```
-2. **Settings → Branches → Add rule** cho `main`: Require a pull request before merging; Require status checks → chọn `kiem-thu` và `nguon-pr` (xuất hiện sau lần chạy CI đầu tiên).
-3. **Settings → Secrets and variables → Actions → Variables**: `PROD_URL` = `https://<tên-project>.pages.dev`, `TEST_URL` = `https://test.<tên-project>.pages.dev`.
-4. Không cần token/secret nào trên GitHub (GAS đẩy bằng `day-len.ps1` từ máy bạn).
+## 5. Kiểm tra trên Google thật (B4)
+Chạy lại `.\day-len.ps1`: cuối lệnh phải báo **"XONG, không có lỗi"**. Sau đó thử tay:
 
-## 4. Cloudflare Pages
-1. **Workers & Pages → Create → Pages → Connect to Git** → chọn repo.
-2. Production branch: `main`. Build command: `node scripts/build-version.mjs`. Build output directory: `public`. Root directory: trống.
-3. **Settings → Builds → Branch control**: Preview deployments = **Custom branches**, chỉ thêm `Test`.
-4. **Settings → Variables and Secrets**:
+| # | Thử | Đạt khi |
+|---|---|---|
+| 1 | Mở link `/exec` trên máy tính, ở cửa sổ ẩn danh | Thấy kho mẫu có 3 ảnh, không đòi đăng nhập |
+| 2 | Bấm "Xem thiệp mẫu" cả 3 mẫu | Mở được phong bì/cổng/máy chiếu, hiệu ứng chạy, ảnh và mã QR hiện |
+| 3 | Gửi link thiệp demo qua **Zalo**, mở trên điện thoại (cả Android và iPhone nếu có) | Chữ không bị thu nhỏ, cuộn được, không tràn ngang |
+| 4 | Mở 1 link riêng của khách (tab `Khach`, cột cuối) | Hiện đúng tên khách, form điền sẵn tên |
+| 5 | Gửi 2 xác nhận và 2 lời chúc | Dòng mới nằm liền nhau trong tab `RSVP`, `LoiChuc` |
+| 6 | Gửi lời chúc nội dung `=1+1` | Trong Sheet hiện đúng chữ `=1+1`, không phải số 2 |
+| 7 | Bấm "Thêm vào lịch", "Sao chép liên kết", chia sẻ Zalo | Tải được file lịch; link chép ra là link `/exec?t=…` |
+| 8 | Dán link `.mp3` vào ô nhạc của 1 thiệp demo, chờ 1 phút | Có nhạc sau khi bấm mở thiệp |
+| 9 | Mở bằng trình duyệt đang đăng nhập 2 tài khoản Google | Mở được. Nếu lỗi: ghi lại màn hình gửi AI |
+| 10 | Ghi lại thời gian từ lúc bấm link tới lúc thấy thiệp | Chỉ để biết, chưa có ngưỡng |
 
-   | Biến | Production (main) | Preview (Test) |
-   |---|---|---|
-   | `GAS_URL` | URL web app CHÍNH | URL web app TEST |
-   | `PROXY_KEY` (loại Secret) | PROXY_KEY CHÍNH | PROXY_KEY TEST |
-   | `RATE_LIMIT` (tuỳ chọn) | 6 (lần gửi/phút/IP) | 6 |
-
-5. **Deployments → Retry deployment** (hoặc push 1 commit) để nhận biến mới.
-6. Sửa `public/js/site-config.js` → `contact.url` (Zalo/Messenger/mailto của bạn), push lên `Test`.
-
-## 5. Dữ liệu demo + kiểm tra
-1. Ở mỗi Sheet master → **Thiệp cưới → Tạo dữ liệu demo** → tạo 3 thiệp `demo-song-hy`, `demo-vuon-hoa`, `demo-dien-anh` (ảnh Unsplash, số TK giả, 20 khách, 8 RSVP, 10 lời chúc).
-2. Mở `https://test.<tên-project>.pages.dev` → "Xem thiệp mẫu" từng mẫu.
-3. Trên máy: `node scripts/health-check.mjs https://test.<tên-project>.pages.dev` → "Tất cả OK".
-4. Tab **Actions** trên GitHub: `CI` và `Kiem tra sau deploy` màu xanh.
-
-## 6. Quy trình sửa code hằng ngày
-1. Sửa trên nhánh `Test` → `git push` → GitHub Actions chạy CI (cú pháp + backend + Playwright máy tính/điện thoại); Cloudflare tự dựng bản thử; job "Kiem tra sau deploy" chờ bản mới lên rồi kiểm tra.
-2. Có sửa `backend/Code.gs` → `cd backend` → `.\day-len.ps1 test` → kiểm tra web thử.
-3. Ổn → mở **Pull request Test → main** → CI xanh → Merge → Cloudflare dựng bản chính → health check tự chạy.
-4. Có sửa backend → `.\day-len.ps1 chinh` (gõ `CO` xác nhận).
-5. Chạy thử tại máy (không cần Google/Cloudflare): `npm ci` → `npm test` (lần đầu `npx playwright install chromium`) → `npm run dev` rồi mở http://127.0.0.1:8788.
-
-## 7. Làm thiệp cho 1 cặp đôi (trên Sheet master CHÍNH)
-1. **Thiệp cưới → 2. Tạo thiệp mới** → nhập mã thiệp (vd `nam-anh-2027`, dùng trong link), tên cặp đôi, Gmail cặp đôi, mẫu. Script tạo Sheet riêng, chia sẻ quyền sửa cho Gmail đó, thêm dòng ở tab `DangKy` (cột `bat` chưa tick = thiệp đang tắt).
+## 6. Làm thiệp cho 1 cặp đôi
+1. **Thiệp cưới → 2. Tạo thiệp mới** → nhập mã thiệp (vd `nam-anh-2027`), tên cặp đôi, Gmail cặp đôi, mẫu. Script tạo Sheet riêng, cấp quyền sửa cho Gmail đó, thêm dòng ở tab `DangKy` (cột `bat` chưa tick = đang tắt).
 2. Gửi link Sheet (cột `link_sheet`) cho cặp đôi. Cặp đôi:
-   - Tab **ThongTin**: điền cột "Giá trị"; ô trống = không hiện trên thiệp. Ảnh: tải lên Google Drive → Chia sẻ "Bất kỳ ai có đường liên kết" → dán link.
-   - Tab **ChuyenTinh**: mỗi dòng 1 mốc. Tab **Khach**: điền tên khách; mã + link mời riêng tự có sau ≤ 10 phút.
-   - Mở **Link xem thử** (dòng đầu tab ThongTin) để xem thiệp ngay; có nhãn "BẢN XEM THỬ", không gửi link này cho khách.
-3. Xong → admin tick ô `bat` của dòng đó → gửi **Link thiệp chính thức** / link riêng từng khách.
-4. Theo dõi: tab **RSVP** (khách xác nhận), **LoiChuc** (tick cột "Ẩn" để ẩn 1 lời chúc). Email báo RSVP: ô "Email báo…" = Có.
-5. Đổi mẫu: sửa cột `mau` ở tab DangKy (song-hy / vuon-hoa / dien-anh). Tắt thiệp: bỏ tick `bat`. Xoá: chọn dòng → **Thiệp cưới → Xoá thiệp** (Sheet vào Thùng rác 30 ngày).
+   - Tab **ThongTin**: điền cột "Giá trị"; ô trống = không hiện. Ảnh: tải lên Google Drive → Chia sẻ "Bất kỳ ai có đường liên kết" → dán link.
+   - Tab **ChuyenTinh**: mỗi dòng 1 mốc. Tab **Khach**: điền tên; mã và link mời riêng tự có sau tối đa 10 phút.
+   - Mở **Link xem thử** (đầu tab ThongTin) để xem ngay. Không gửi link này cho khách.
+3. Xong → tick `bat` ở tab `DangKy` → gửi link thiệp hoặc link riêng từng khách.
+4. Theo dõi: tab **RSVP**, **LoiChuc** (tick cột "Ẩn" để ẩn 1 lời chúc). Nhận email khi có người xác nhận: ô "Email báo…" = Có.
+5. Đổi mẫu: sửa cột `mau` (song-hy / vuon-hoa / dien-anh). Tắt thiệp: bỏ tick `bat`. Xoá: chọn dòng → **Thiệp cưới → Xoá thiệp** (Sheet vào Thùng rác 30 ngày).
+
+## 7. Sửa code về sau
+1. Sửa trong `public/` hoặc `backend/Code.gs` (không sửa trong `backend/dist/`, thư mục này tự tạo lại).
+2. Xem thử tại máy: `npm run dev` → http://127.0.0.1:8788/macros/s/dev/exec (có sẵn 3 thiệp demo, dữ liệu giả lập).
+3. `cd backend` → `.\day-len.ps1`. Lệnh tự kiểm thử trước, có lỗi thì dừng và **không** đẩy lên.
+4. Lưu lên GitHub: `git add -A`, `git commit -m "…"`, `git push` → GitHub tự chạy kiểm thử (tab Actions).
+5. Sửa giao diện mẫu thì chụp lại ảnh kho mẫu: `npx playwright install chromium` (1 lần) → `npm run chup-mau` → đẩy lại.
+
+**Quay về bản trước:** Apps Script → **Triển khai → Quản lý các lần triển khai** → ✏ → chọn phiên bản cũ → Triển khai.
 
 ## 8. Giới hạn & lưu ý
-- Nội dung sửa trong Sheet hiện trên thiệp sau tối đa ~60 giây (cache Cloudflare); link xem thử thấy ngay.
-- Chống spam: ô bẫy bot + giới hạn 6 lần gửi/phút/IP (gần đúng, theo từng trung tâm dữ liệu Cloudflare) + 120 lần ghi/giờ/thiệp + bỏ nội dung trùng 10 phút + chặn lời chúc chứa link.
-- Hạn mức Google (tài khoản thường): tạo tối đa 250 Sheet/ngày, email 100 người nhận/ngày, 20 trigger/người dùng/script (v5 chỉ dùng 1).
-- Ảnh Drive hiển thị qua link `drive.google.com/thumbnail` — không phải API chính thức; nếu Google đổi, chỉ sửa hàm `imgUrl` ở `public/js/core.js` và `lib/cf.js`.
-- Thiệp demo dùng số tài khoản giả "DEMO KHONG CHUYEN KHOAN".
+- **Gửi link qua Zalo/Facebook không có ảnh xem trước** và **đầu trang có thanh cảnh báo của Google**: giới hạn của Apps Script, không tắt được.
+- Nội dung sửa trong Sheet hiện trên thiệp sau tối đa khoảng 1 phút; link xem thử thấy ngay.
+- Tài khoản Google thường: tối đa 30 lượt xử lý cùng lúc, email 100 người nhận/ngày, tạo 250 Sheet/ngày. Nên gửi link theo từng nhóm khách, tránh gửi hàng trăm người cùng một phút.
+- Chống spam: ô bẫy bot, 120 lần gửi/giờ/thiệp, bỏ nội dung trùng trong 10 phút, chặn lời chúc có link. Không giới hạn được theo từng máy.
+- Ảnh Drive hiển thị qua `drive.google.com/thumbnail`, không phải API chính thức; nếu Google đổi, sửa hàm `W.imgUrl` ở `public/js/core.js`.
+- **Bảo mật khi sửa `Code.gs`:** hàm mới phải có tên kết thúc bằng `_`, nếu không người lạ gọi được từ trang web. Kiểm thử tự báo lỗi nếu quên.
 
 ## 9. Sự cố thường gặp
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Thiệp báo "Chưa cấu hình GAS_URL" | Thiếu biến `GAS_URL` trên Cloudflare đúng môi trường → thêm rồi Retry deployment |
-| API trả `forbidden` | `PROXY_KEY` Cloudflare ≠ Script Property `PROXY_KEY` của GAS cùng môi trường |
-| "Máy chủ chưa cấu hình PROXY_KEY" | Thêm Script Property `PROXY_KEY` |
-| Thiệp 404 "chưa được mở" | Tick `bat` ở tab DangKy (hoặc dùng link xem thử) |
-| Khách mới chưa có link | Chờ ≤ 10 phút hoặc menu "Cập nhật mã + link khách ngay"; kiểm tra trigger bằng "Kiểm tra cấu hình" |
+| Mở link bị đòi đăng nhập Google | Quản lý các lần triển khai → ✏ → *Ai có quyền truy cập*: Bất kỳ ai |
+| Lệnh báo "User has not enabled the Apps Script API" | Làm mục 1.2, chờ vài phút |
+| Lệnh báo chưa đăng nhập / hết hạn | `npx @google/clasp@2.4.2 login` lại |
+| "Chưa điền web_url ở tab CauHinh" | Làm mục 4.2 |
+| Thiệp báo "chưa được mở hoặc đã tắt" | Tick `bat`, chờ tối đa 1 phút (hoặc dùng link xem thử) |
+| Khách mới chưa có link | Chờ 10 phút hoặc **Thiệp cưới → Cập nhật mã + link ngay** |
+| Đổi link web (lỡ triển khai mới) | Sửa `web_url` và `deploymentId` → **Cập nhật mã + link ngay** → gửi lại link cho khách |
 | Ảnh không hiện | File Drive chưa chia sẻ "Bất kỳ ai có đường liên kết" |
-| Sửa Code.gs nhưng web không đổi | Chưa chạy `day-len.ps1` (hoặc triển khai lại web app thủ công: Triển khai → Quản lý → Sửa → Phiên bản mới) |
-| Health check "QUÁ HẠN" | Cloudflare build lỗi → xem log build trên Cloudflare |
+| Lỗi khác | Xem tab `NhatKy` (dòng `loi`) |

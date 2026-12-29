@@ -1,6 +1,6 @@
-// Kiểm tra cú pháp toàn bộ JS (trình duyệt + functions) và backend/Code.gs; script nội tuyến trong các mẫu thiệp
-import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import {execFileSync} from 'node:child_process';
-const ROOT=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');let bad=0,n=0;
+// Kiểm tra cú pháp toàn bộ JS và backend/Code.gs; script nội tuyến trong các mẫu thiệp
+import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');let bad=0,n=0;
 const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?(e.name==='node_modules'||e.name.startsWith('.')?[]:walk(path.join(d,e.name))):[path.join(d,e.name)]);
 const files=walk(ROOT).filter(f=>/\.(m?js|gs|html)$/.test(f)&&!f.includes(`${path.sep}test-results`)&&!f.includes('playwright-report'));
 for(const f of files){
